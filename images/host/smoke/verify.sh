@@ -3,17 +3,23 @@
 # build time, and the README runs the same file against a published image, so the
 # two cannot drift apart. POSIX sh, because that layer runs under dash.
 #
-#   sh /opt/smoke-src/verify.sh <build-dir>
+#   PAHO_MQTT_VERSION=<the image's dev.jethome.paho-mqtt.version> \
+#     sh /opt/smoke-src/verify.sh <build-dir>
 #
 # Configures, builds and ctests the project beside it, then runs clang-tidy over
 # its source through the compile database that build wrote, runs the pytest files
 # beside it under pytest-xdist - one asserting it ran in a worker, one encoding a
-# QR with segno and reading it back with zxing-cpp - and last checks that none of the libraries the
-# image dropped - GoogleTest, GMock, paho - has come back. The build directory is
-# left for the caller to remove.
+# QR with segno and reading it back with zxing-cpp, one creating a paho-mqtt client
+# and comparing its version with PAHO_MQTT_VERSION, which the caller sets to the
+# image's dev.jethome.paho-mqtt.version - and last checks that none of the
+# libraries the image dropped - GoogleTest, GMock, paho.mqtt.c - has come back.
+# The build directory is left for the caller to remove.
 set -eu
 
 build="${1:?usage: verify.sh <build-dir>}"
+# Asked for up front rather than left to test_mqtt.py to find missing after the
+# whole C++ build has run - see that file for why it is needed at all.
+: "${PAHO_MQTT_VERSION:?set it to the image label dev.jethome.paho-mqtt.version}"
 src="$(cd "$(dirname "$0")" && pwd)"
 
 cmake -S "${src}" -B "${build}" -G Ninja
@@ -48,7 +54,8 @@ clang-tidy --quiet "--checks=-*,bugprone-*" -p "${build}" "${src}/smoke.cpp"
 # creates it even for a suite that asks for none: left at its default it would be
 # /tmp/pytest-of-root, which the build layer refuses to leave behind.
 PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -n auto --maxprocesses 2 -q \
-  --basetemp "${build}/pytest" "${src}/test_xdist.py" "${src}/test_qr.py"
+  --basetemp "${build}/pytest" "${src}/test_xdist.py" "${src}/test_qr.py" \
+  "${src}/test_mqtt.py"
 
 # GoogleTest, GMock and paho.mqtt.c were dropped from this image (the comment at
 # its apt layer says why), and an absence is kept by nothing unless something
@@ -63,5 +70,5 @@ found="$(find /usr /opt -xdev \( -name 'libgtest*' -o -name 'libgmock*' \
            -o -name 'gtest.h' -o -name 'gmock.h' \
            -o -name 'libpaho-mqtt3*' -o -name 'MQTTAsync.h' \) -print -quit 2>/dev/null || true)"
 [ -z "${found}" ] \
-  || { echo "${found} is in this image - GoogleTest, GMock and paho were dropped from it" >&2; \
+  || { echo "${found} is in this image - GoogleTest, GMock and paho.mqtt.c were dropped from it" >&2; \
        exit 1; }

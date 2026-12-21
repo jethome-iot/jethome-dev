@@ -50,6 +50,8 @@ can assert the image agrees with its own pins instead of assuming it (see
   project's own QR code against both; zxing-cpp comes as a prebuilt wheel on both
   platforms and reads a `memoryview` of grayscale pixels, so neither numpy nor
   Pillow is needed (and neither is in the image)
+- paho-mqtt — the Python MQTT client (API 2.x). Not to be confused with the C
+  library paho.mqtt.c, which this image does not carry
 - lychee — offline markdown link checker
 - the Docker **client** — for starting sibling containers through a mounted
   daemon socket; there is no daemon in this image (see
@@ -303,7 +305,7 @@ docker inspect --format '{{json .Config.Labels}}' \
 dev.jethome.clang.version                             # the compiler's major only
 dev.jethome.clang-tidy.version, …clang-format.version
 dev.jethome.ruff.version, …mypy.version, …pytest.version, …pytest-xdist.version, …jsonschema.version
-dev.jethome.segno.version, …zxing-cpp.version
+dev.jethome.segno.version, …zxing-cpp.version, …paho-mqtt.version
 dev.jethome.lychee.version, …docker-cli.version
 dev.jethome.node.version                              # exact version, no leading v
 ```
@@ -554,6 +556,7 @@ Available build arguments (defaults: see the Dockerfile):
 - `SEGNO_VERSION`, `ZXING_CPP_VERSION` — the QR encoder and decoder. zxing-cpp is
   installed from a wheel only, so a version with no wheel for the platform fails
   the build rather than compiling from source
+- `PAHO_MQTT_VERSION` — the MQTT client
 - `CLANG_FORMAT_VERSION`, `CLANG_TIDY_VERSION` — the LLVM tools; the verification
   layer asserts the installed binaries report these numbers
 - `CLANG_VERSION` — the clang major taken from the Ubuntu archive
@@ -576,8 +579,8 @@ Available build arguments (defaults: see the Dockerfile):
 The last layer of the build is a verification step, and it asserts rather than
 lists: it prints every tool's version, requires the two clang tools, the Docker
 client and `node` to report the pinned numbers, `pytest` to list `pytest-xdist`
-among its plugins at its pinned version, `jsonschema`, `segno` and `zxing-cpp` to
-appear at their pinned versions in the freeze and `pnpm` to resolve to corepack's shim — which must ignore a checkout's `.corepack.env`, shown by
+among its plugins at its pinned version, `jsonschema`, `segno`, `zxing-cpp` and
+`paho-mqtt` to appear at their pinned versions in the freeze and `pnpm` to resolve to corepack's shim — which must ignore a checkout's `.corepack.env`, shown by
 refusing a `packageManager` URL that file re-enables — then runs [`smoke/verify.sh`](./smoke/verify.sh). That
 configures, builds and `ctest`s the small CMake project beside it — proving that
 an ordinary CMake project builds with Ninja, finds Threads, links and runs a
@@ -591,8 +594,11 @@ workers), and the test requires that it ran in an xdist worker — so a plugin m
 with the pinned pytest fails the image. In the same run
 [`smoke/test_qr.py`](./smoke/test_qr.py) encodes a QR code with segno and reads it
 back with zxing-cpp, which is what exercises zxing-cpp's native part on the
-platform at hand. And it checks that none of the libraries
-this image dropped — GoogleTest, GMock, paho — has come back. Last, the layer runs
+platform at hand, and [`smoke/test_mqtt.py`](./smoke/test_mqtt.py) creates a
+paho-mqtt client and requires the installed version to equal `PAHO_MQTT_VERSION`
+— in the build the ARG the label is written from, against a published image the
+label itself. And it checks that none of the libraries
+this image dropped — GoogleTest, GMock, paho.mqtt.c — has come back. Last, the layer runs
 [`smoke/verify-clang.sh`](./smoke/verify-clang.sh) with the clang major. That
 builds [`smoke/use-after-scope.cpp`](./smoke/use-after-scope.cpp) with clang's
 ASan and requires a symbolized `stack-use-after-scope` report — the one assertion
@@ -608,13 +614,15 @@ checks run against a published image:
 
 ```bash
 IMAGE=ghcr.io/jethome-iot/jethome-dev-host:latest
-# The clang major comes from the image's own label, so this does not repeat a
-# number that lives in the Dockerfile. inspect reads the local copy only, hence
-# the pull
+# The clang major and the paho-mqtt version come from the image's own labels, so
+# this does not repeat a number that lives in the Dockerfile - and paho-mqtt is
+# checked against its label, which is what a consumer pins against. inspect reads
+# the local copy only, hence the pull
 docker pull "$IMAGE"
 CLANG=$(docker inspect --format '{{index .Config.Labels "dev.jethome.clang.version"}}' "$IMAGE")
+PAHO=$(docker inspect --format '{{index .Config.Labels "dev.jethome.paho-mqtt.version"}}' "$IMAGE")
 
-docker run --rm "$IMAGE" sh /opt/smoke-src/verify.sh /tmp/smoke
+docker run --rm -e PAHO_MQTT_VERSION="$PAHO" "$IMAGE" sh /opt/smoke-src/verify.sh /tmp/smoke
 # clang's ASan must catch the probe's use-after-scope, with a symbolized report
 docker run --rm "$IMAGE" sh /opt/smoke-src/verify-clang.sh "$CLANG"
 ```
