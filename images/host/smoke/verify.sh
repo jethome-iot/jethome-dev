@@ -8,9 +8,11 @@
 # Configures, builds and ctests the project beside it, then runs clang-tidy over
 # its source through the compile database that build wrote, runs the pytest files
 # beside it under pytest-xdist - one asserting it ran in a worker, one encoding a
-# QR with segno and reading it back with zxing-cpp - and last checks that none of the libraries the
-# image dropped - GoogleTest, GMock, paho - has come back. The build directory is
-# left for the caller to remove.
+# QR with segno and reading it back with zxing-cpp, one creating a paho-mqtt client
+# and comparing its version with PAHO_MQTT_VERSION, which the caller sets to the
+# image's dev.jethome.paho-mqtt.version - and last checks that none of the
+# libraries the image dropped - GoogleTest, GMock, paho.mqtt.c - has come back.
+# The build directory is left for the caller to remove.
 set -eu
 
 build="${1:?usage: verify.sh <build-dir>}"
@@ -48,7 +50,8 @@ clang-tidy --quiet "--checks=-*,bugprone-*" -p "${build}" "${src}/smoke.cpp"
 # creates it even for a suite that asks for none: left at its default it would be
 # /tmp/pytest-of-root, which the build layer refuses to leave behind.
 PYTHONDONTWRITEBYTECODE=1 pytest -p no:cacheprovider -n auto --maxprocesses 2 -q \
-  --basetemp "${build}/pytest" "${src}/test_xdist.py" "${src}/test_qr.py"
+  --basetemp "${build}/pytest" "${src}/test_xdist.py" "${src}/test_qr.py" \
+  "${src}/test_mqtt.py"
 
 # GoogleTest, GMock and paho.mqtt.c were dropped from this image (the comment at
 # its apt layer says why), and an absence is kept by nothing unless something
