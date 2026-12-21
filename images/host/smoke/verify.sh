@@ -3,7 +3,8 @@
 # build time, and the README runs the same file against a published image, so the
 # two cannot drift apart. POSIX sh, because that layer runs under dash.
 #
-#   sh /opt/smoke-src/verify.sh <build-dir>
+#   PAHO_MQTT_VERSION=<the image's dev.jethome.paho-mqtt.version> \
+#     sh /opt/smoke-src/verify.sh <build-dir>
 #
 # Configures, builds and ctests the project beside it, then runs clang-tidy over
 # its source through the compile database that build wrote, runs the pytest files
@@ -16,6 +17,9 @@
 set -eu
 
 build="${1:?usage: verify.sh <build-dir>}"
+# Asked for up front rather than left to test_mqtt.py to find missing after the
+# whole C++ build has run - see that file for why it is needed at all.
+: "${PAHO_MQTT_VERSION:?set it to the image label dev.jethome.paho-mqtt.version}"
 src="$(cd "$(dirname "$0")" && pwd)"
 
 cmake -S "${src}" -B "${build}" -G Ninja
@@ -66,5 +70,5 @@ found="$(find /usr /opt -xdev \( -name 'libgtest*' -o -name 'libgmock*' \
            -o -name 'gtest.h' -o -name 'gmock.h' \
            -o -name 'libpaho-mqtt3*' -o -name 'MQTTAsync.h' \) -print -quit 2>/dev/null || true)"
 [ -z "${found}" ] \
-  || { echo "${found} is in this image - GoogleTest, GMock and paho were dropped from it" >&2; \
+  || { echo "${found} is in this image - GoogleTest, GMock and paho.mqtt.c were dropped from it" >&2; \
        exit 1; }
