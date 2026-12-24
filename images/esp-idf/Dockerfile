@@ -2,7 +2,7 @@
 # Based on official Espressif image
 # Original: https://github.com/espressif/esp-idf/blob/master/tools/docker/Dockerfile
 
-ARG IDF_BASE_TAG=v5.5.6
+ARG IDF_BASE_TAG=v5.5.7
 
 FROM espressif/idf:${IDF_BASE_TAG}
 
@@ -90,9 +90,9 @@ RUN export IDF_PATH_FORCE=1 && \
 
 # A directory the component manager writes on every configure, open to every uid.
 #
-# ESP-IDF 5.5.6 ships tools/idf_extra_components.yml (every line of it commented
-# out). Its presence alone is enough: `prepare_dep_dirs` then resolves it on each
-# CMake configure and writes the result to
+# Since 5.5.6 ESP-IDF ships tools/idf_extra_components.yml (every line of it
+# commented out). Its presence alone is enough: `prepare_dep_dirs` then resolves it
+# on each CMake configure and writes the result to
 # $IDF_TOOLS_PATH/root_managed_components/idf<major.minor>/dependencies.lock,
 # creating the directories first. The base image has them nowhere and /opt/esp
 # belongs to root, so under the documented `-u $(id -u):$(id -g)` every project
