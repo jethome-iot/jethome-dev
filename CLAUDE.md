@@ -134,9 +134,8 @@ before changing anything here.
   the Dockerfile default; the primary variant's arg *values* match the Dockerfile's
   `ARG` defaults; every runner is a GitHub-hosted label the script knows or a
   pool listed in `.github/actionlint.yaml` (a runtime `runs-on` is invisible to
-  actionlint); every `base_tag` exists among the
-  base image's tags; and the base image's `ARG` default names the primary variant's
-  base tag. Run it locally with `./scripts/check-versions.sh`.
+  actionlint); every `base_tag` exists among the base image's tags; and the base
+  image's `ARG` default names the primary variant's base tag. Run it locally with `./scripts/check-versions.sh`.
 - Three of those checks are about the *shape* of a tag rather than its contents.
   A tag must be a legal Docker reference of at most 100 characters — 128 is the
   registry limit, and the margin leaves room for the suffixes the manifest jobs
@@ -266,11 +265,11 @@ before changing anything here.
   build to a pool without a measured need. GitHub has no `latest` label for arm64,
   so move the arm64 one by hand when `ubuntu-latest` changes its release. **Each
   platform builds on its own architecture**: there is no QEMU anywhere, and adding a
-  platform means adding a runner for it, not emulating it. The mapping lives once in `images/versions.json` and is generated into every
-  matrix, so a platform is added in one place; `check-versions.sh` rejects a
-  platform with no runner, which would otherwise leave `runs-on` empty and the leg
-  silently never starting. **Manifest jobs stay on `ubuntu-latest`** —
-  they are seconds of GHCR calls, so a pool would buy nothing, and they are the
+  platform means adding a runner for it, not emulating it. The mapping lives once in
+  `images/versions.json` and is generated into every matrix, so a platform is added
+  in one place; `check-versions.sh` rejects a platform with no runner, which would
+  otherwise leave `runs-on` empty and the leg silently never starting.
+  **Manifest jobs stay on `ubuntu-latest`** — they are seconds of GHCR calls, so a pool would buy nothing, and they are the
   only jobs that publish a multi-arch tag: pointing them at a pool would make tag
   publication hostage to that pool still existing and still being granted to this
   repository, and an unreachable pool queues for 24 hours rather than failing.
@@ -279,8 +278,8 @@ before changing anything here.
   a manifest, 5 for `prepare` — because the manifest matrix carries no such field;
   changing `timeout_minutes` will not move them. All of them are a ceiling on a
   wedged job, not a target.
-- The slowest image is esp-matter, whose legs land at **6–9 minutes on both
-  architectures** — so 60 is a sixfold margin at least. Do not tighten it towards
+- The slowest image is esp-matter, whose legs land at **6–11 minutes on both
+  architectures** — so 60 is a fivefold margin at least. Do not tighten it towards
   the observed number: the failure is quiet, not loud — the leg is killed, its
   manifest is skipped with it, and the other platform's image sits in GHCR
   unreferenced while the published tags stay on the previous build. Re-measure

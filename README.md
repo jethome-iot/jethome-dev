@@ -129,9 +129,10 @@ It never runs on a pull request.
 # path filters. Images are pushed to GHCR from master only.
 #
 # In a fork nothing is built: the build jobs require the jethome-iot owner.
-# Build in a fork with ./scripts/build.sh instead. An image built FROM another image of this repo
-# (today esp-matter) is also skipped on dev and on pull requests: it chains off
-# the base image's manifest job, which runs on master only - see the note below.
+# Build in a fork with ./scripts/build.sh instead. An image built FROM another
+# image of this repo (today esp-matter) is also skipped on dev and on pull
+# requests: it chains off the base image's manifest job, which runs on master
+# only - see the note below.
 git checkout dev
 git push origin dev
 
