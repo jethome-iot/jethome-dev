@@ -14,7 +14,7 @@
 #      manifest job finished last.
 #   3. Tags are unique within an image - two variants sharing one tag would
 #      overwrite each other in GHCR.
-#   4. Every platform has a runner pool. A platform without one leaves `runs-on`
+#   4. Every platform has a runner label. A platform without one leaves `runs-on`
 #      empty and that leg silently never starts.
 #   5. The primary variant's args match the Dockerfile's ARG defaults. scripts/
 #      build.sh passes no --build-arg, so a mismatch means local builds and CI
@@ -40,7 +40,10 @@ VERSIONS="images/versions.json"
 
 # GitHub's own labels are known to actionlint and deliberately absent from
 # .github/actionlint.yaml, so they are listed here instead.
-GITHUB_HOSTED=(ubuntu-latest ubuntu-24.04 ubuntu-22.04 ubuntu-24.04-arm ubuntu-22.04-arm)
+GITHUB_HOSTED=(
+    ubuntu-latest ubuntu-26.04 ubuntu-24.04 ubuntu-22.04
+    ubuntu-26.04-arm ubuntu-24.04-arm ubuntu-22.04-arm
+)
 
 # The larger-runner pools, read from the linter's config so the two cannot drift.
 mapfile -t POOL_LABELS < <(sed -n 's/^[[:space:]]*-[[:space:]]*//p' .github/actionlint.yaml)
@@ -155,7 +158,7 @@ for image in ${images}; do
     platforms=$(jq -r --arg i "${image}" '.images[$i].platforms | length' "${VERSIONS}")
     [ "${platforms}" -gt 0 ] || problem "${image}: no platforms declared"
     empty_runners=$(jq -r --arg i "${image}" '[.images[$i].platforms[] | select(. == "" or . == null)] | length' "${VERSIONS}")
-    [ "${empty_runners}" -eq 0 ] || problem "${image}: a platform has no runner pool"
+    [ "${empty_runners}" -eq 0 ] || problem "${image}: a platform has no runner label"
 
     # runs-on is now filled at runtime from this file, so actionlint no longer sees
     # the label and cannot compare it against .github/actionlint.yaml. A typo would

@@ -128,10 +128,8 @@ It never runs on a pull request.
 # Every workflow also supports workflow_dispatch (Actions tab), which ignores the
 # path filters. Images are pushed to GHCR from master only.
 #
-# In a fork nothing runs at all: the build jobs require the jethome-iot owner,
-# and the runner pools they target are not reachable from a fork - a job asking
-# for one would queue for 24 hours rather than fail. Build in a fork with
-# ./scripts/build.sh instead. An image built FROM another image of this repo
+# In a fork nothing is built: the build jobs require the jethome-iot owner.
+# Build in a fork with ./scripts/build.sh instead. An image built FROM another image of this repo
 # (today esp-matter) is also skipped on dev and on pull requests: it chains off
 # the base image's manifest job, which runs on master only - see the note below.
 git checkout dev

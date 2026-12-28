@@ -5,7 +5,7 @@
 # - Main repo dev/PR: Build only (validation) - nothing is uploaded. Unlike
 #   esp-idf.yml, no other job consumes this image, so there is nothing to push for.
 # - workflow_dispatch: Build on any branch of the main repo, push only on master
-# - Forks: nothing runs - the runner pools are not reachable there; use
+# - Forks: nothing runs - the build jobs require the jethome-iot owner; use
 #   ./scripts/build.sh instead
 # - Multi-platform: Platform matrix builds linux/amd64 and linux/arm64 in parallel,
 #   each on a runner of its own architecture (matrix.runner) - no QEMU
@@ -99,14 +99,13 @@ jobs:
     needs: prepare
     runs-on: ${{ matrix.runner }}
     timeout-minutes: ${{ matrix.timeout_minutes }}
-    # Owner-only, with no workflow_dispatch escape hatch: the runner pools belong
-    # to jethome-iot, a fork cannot resolve their labels, and an unresolvable
-    # `runs-on` queues for 24 hours rather than failing. A fork that wants to build
-    # this image runs ./scripts/build.sh.
+    # Owner-only, with no workflow_dispatch escape hatch: a fork running this would
+    # publish under its own owner. A fork that wants to build this image runs
+    # ./scripts/build.sh.
     # Two conditions, not one. The owner check keeps this out of forks that run the
     # workflow themselves. The head-repo check keeps it out of pull requests *from*
     # a fork, where github.repository_owner is still jethome-iot - so without it a
-    # fork-controlled Dockerfile would execute on this org's paid runner pools.
+    # fork-controlled Dockerfile would execute in this org's CI.
     if: github.repository_owner == 'jethome-iot' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     permissions:
       contents: read

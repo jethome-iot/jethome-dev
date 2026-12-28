@@ -11,8 +11,8 @@
 # below has not started within a few minutes, that label is wrong - cancel the run.
 #
 # The other question it answers is disk. GitHub publishes no free-space figure for
-# these pools, and images/esp-matter needs ~50 GB for the connectedhomeip submodule
-# tree, so the numbers printed here decide which pool that build can run on at all.
+# these pools, and images/esp-matter takes ~18 GB at the peak of its build, so the
+# numbers printed here decide which runner that build can run on at all.
 #
 # The label list is read from .github/actionlint.yaml rather than repeated here:
 # a pool added for the linter but never probed would be exactly the second source
@@ -58,9 +58,9 @@ jobs:
           import re
           import sys
 
-          # Two GitHub-hosted standard runners are probed alongside the pools, as
-          # the reference point every number below is read against.
-          BASELINE = ["ubuntu-latest", "ubuntu-24.04-arm"]
+          # The two GitHub-hosted standard runners that build the images are probed
+          # alongside the pools, as the reference point for every number below.
+          BASELINE = ["ubuntu-latest", "ubuntu-26.04-arm"]
 
           config = pathlib.Path(".github/actionlint.yaml").read_text()
           block = re.search(

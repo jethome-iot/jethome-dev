@@ -6,8 +6,8 @@
     "edit here plus the matching ARG default in that image's Dockerfile - and the",
     "checker fails the build if you do only one.",
     "",
-    "Per image: 'platforms' maps a build platform to the runner pool that builds it",
-    "natively (a platform with no pool would leave runs-on empty and the leg would",
+    "Per image: 'platforms' maps a build platform to the runner label that builds it",
+    "natively (a platform with no label would leave runs-on empty and the leg would",
     "never start). 'builds' lists the variants published for that image; 'tag' is the",
     "version tag in GHCR, 'args' are passed as --build-arg, and exactly one variant",
     "carries 'primary': true - that one also gets 'latest' and 'sha-<commit>'.",
@@ -57,8 +57,8 @@
   "images": {
     "esp-idf": {
       "platforms": {
-        "linux/amd64": "ubuntu-24.04",
-        "linux/arm64": "ubuntu-24.04-arm"
+        "linux/amd64": "ubuntu-latest",
+        "linux/arm64": "ubuntu-26.04-arm"
       },
       "timeout_minutes": 60,
       "builds": [
@@ -82,8 +82,8 @@
       "base": "esp-idf",
       "base_arg": "BASE_IMAGE",
       "platforms": {
-        "linux/amd64": "ubuntu-24.04",
-        "linux/arm64": "ubuntu-24.04-arm"
+        "linux/amd64": "ubuntu-latest",
+        "linux/arm64": "ubuntu-26.04-arm"
       },
       "timeout_minutes": 60,
       "builds": [
@@ -130,8 +130,8 @@
     },
     "host": {
       "platforms": {
-        "linux/amd64": "ubuntu-24.04",
-        "linux/arm64": "ubuntu-24.04-arm"
+        "linux/amd64": "ubuntu-latest",
+        "linux/arm64": "ubuntu-26.04-arm"
       },
       "timeout_minutes": 60,
       "builds": [
@@ -146,8 +146,8 @@
     },
     "platformio": {
       "platforms": {
-        "linux/amd64": "ubuntu-24.04",
-        "linux/arm64": "ubuntu-24.04-arm"
+        "linux/amd64": "ubuntu-latest",
+        "linux/arm64": "ubuntu-26.04-arm"
       },
       "timeout_minutes": 60,
       "builds": [
