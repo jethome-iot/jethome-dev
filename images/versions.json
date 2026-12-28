@@ -57,8 +57,8 @@
   "images": {
     "esp-idf": {
       "platforms": {
-        "linux/amd64": "ubuntu-latest-8core",
-        "linux/arm64": "ubuntu-latest-8core-arm"
+        "linux/amd64": "ubuntu-24.04",
+        "linux/arm64": "ubuntu-24.04-arm"
       },
       "timeout_minutes": 60,
       "builds": [
@@ -82,8 +82,8 @@
       "base": "esp-idf",
       "base_arg": "BASE_IMAGE",
       "platforms": {
-        "linux/amd64": "ubuntu-latest-8core",
-        "linux/arm64": "ubuntu-latest-8core-arm"
+        "linux/amd64": "ubuntu-24.04",
+        "linux/arm64": "ubuntu-24.04-arm"
       },
       "timeout_minutes": 60,
       "builds": [
@@ -130,8 +130,8 @@
     },
     "host": {
       "platforms": {
-        "linux/amd64": "ubuntu-latest-8core",
-        "linux/arm64": "ubuntu-latest-8core-arm"
+        "linux/amd64": "ubuntu-24.04",
+        "linux/arm64": "ubuntu-24.04-arm"
       },
       "timeout_minutes": 60,
       "builds": [
@@ -146,8 +146,8 @@
     },
     "platformio": {
       "platforms": {
-        "linux/amd64": "ubuntu-latest-8core",
-        "linux/arm64": "ubuntu-latest-8core-arm"
+        "linux/amd64": "ubuntu-24.04",
+        "linux/arm64": "ubuntu-24.04-arm"
       },
       "timeout_minutes": 60,
       "builds": [
