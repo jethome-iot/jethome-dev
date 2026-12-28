@@ -132,10 +132,10 @@ before changing anything here.
   that contradicts its contents; every variant passes the same set of arg *names*
   as the primary one, because an absent or misspelled arg silently falls back to
   the Dockerfile default; the primary variant's arg *values* match the Dockerfile's
-  `ARG` defaults; every runner is a pool listed in `.github/actionlint.yaml` (a
-  runtime `runs-on` is invisible to actionlint); every `base_tag` exists among the
-  base image's tags; and the base image's `ARG` default names the primary variant's
-  base tag. Run it locally with `./scripts/check-versions.sh`.
+  `ARG` defaults; every runner is a GitHub-hosted label the script knows or a
+  pool listed in `.github/actionlint.yaml` (a runtime `runs-on` is invisible to
+  actionlint); every `base_tag` exists among the base image's tags; and the base
+  image's `ARG` default names the primary variant's base tag. Run it locally with `./scripts/check-versions.sh`.
 - Three of those checks are about the *shape* of a tag rather than its contents.
   A tag must be a legal Docker reference of at most 100 characters — 128 is the
   registry limit, and the margin leaves room for the suffixes the manifest jobs
@@ -250,23 +250,26 @@ before changing anything here.
   by esp-idf-build compiling the image.
 - **Every build job also checks the PR's head repository**, not just the owner. On
   a pull request *from* a fork `github.repository_owner` is still `jethome-iot`, so
-  the owner check alone would let a fork-controlled Dockerfile run on this org's
-  paid pools. The condition is
+  the owner check alone would let a fork-controlled Dockerfile run in this org's
+  CI. The condition is
   `github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository`.
 - Every build workflow excludes `!images/**/*.md` from its `paths:`. Negations come last
   and are order-sensitive, and `paths:` cannot be mixed with `paths-ignore:` for one
   event. Without this a documentation-only commit rebuilds and republishes every
   image.
-- Every build job runs on a larger-runner pool, chosen by platform through a
-  `runner` key in the matrix `include:` and read as `runs-on: ${{ matrix.runner }}`
-  — `ubuntu-latest-8core` for `linux/amd64`, `ubuntu-latest-8core-arm` for
-  `linux/arm64`. **Each platform builds on its own architecture**: there is no
-  QEMU anywhere, and adding a platform means adding the pool for it, not emulating
-  it. The mapping lives once in `images/versions.json` and is generated into every
-  matrix, so a platform is added in one place; `check-versions.sh` rejects a
-  platform with no pool, which would otherwise leave `runs-on` empty and the leg
-  silently never starting. **Manifest jobs stay on `ubuntu-latest`** —
-  they are seconds of GHCR calls, so a pool would buy nothing, and they are the
+- Every build job runs on a standard GitHub-hosted runner, chosen by platform
+  through a `runner` key in the matrix `include:` and read as
+  `runs-on: ${{ matrix.runner }}` — `ubuntu-latest` for `linux/amd64`,
+  `ubuntu-26.04-arm` for `linux/arm64`. Standard runners are free in a public
+  repository, larger-runner pools are billed by the minute even here; do not move a
+  build to a pool without a measured need. GitHub has no `latest` label for arm64,
+  so move the arm64 one by hand when `ubuntu-latest` changes its release. **Each
+  platform builds on its own architecture**: there is no QEMU anywhere, and adding a
+  platform means adding a runner for it, not emulating it. The mapping lives once in
+  `images/versions.json` and is generated into every matrix, so a platform is added
+  in one place; `check-versions.sh` rejects a platform with no runner, which would
+  otherwise leave `runs-on` empty and the leg silently never starting.
+  **Manifest jobs stay on `ubuntu-latest`** — they are seconds of GHCR calls, so a pool would buy nothing, and they are the
   only jobs that publish a multi-arch tag: pointing them at a pool would make tag
   publication hostage to that pool still existing and still being granted to this
   repository, and an unreachable pool queues for 24 hours rather than failing.
@@ -275,25 +278,21 @@ before changing anything here.
   a manifest, 5 for `prepare` — because the manifest matrix carries no such field;
   changing `timeout_minutes` will not move them. All of them are a ceiling on a
   wedged job, not a target.
-- The slowest image is esp-matter, whose legs land at **5.5–8 minutes on both
-  architectures** — they were 8–11 before the checkout stopped taking the `linux`
-  submodules — so 60 is a sevenfold margin at least. Do not tighten it towards
+- The slowest image is esp-matter, whose legs land at **6–11 minutes on both
+  architectures** — so 60 is a fivefold margin at least. Do not tighten it towards
   the observed number: the failure is quiet, not loud — the leg is killed, its
   manifest is skipped with it, and the other platform's image sits in GHCR
   unreferenced while the published tags stay on the previous build. Re-measure
   before changing it; `runner-smoke.yml` reports what the pools are.
-- **Nothing runs in a fork.** Those pools belong to `jethome-iot`, a fork cannot
-  resolve their labels, and an unresolvable `runs-on` queues for 24 hours rather
-  than failing — so the build jobs are gated on `github.repository_owner ==
-  'jethome-iot'` with no `workflow_dispatch` escape hatch. A fork builds with
-  `./scripts/build.sh`. Do not re-add a dispatch exception without giving the job
-  a runner a fork can actually reach.
-- The pool choice for `esp-matter-build` is about disk, not cores: the
-  connectedhomeip tree needs ~50 GB, and the 8-core pools measured 372 GB (amd64)
-  and 393 GB (arm64) free under Docker against 88 GB on 4-core. Re-measure with
-  `runner-smoke.yml` before moving that job to a smaller pool. The thinning below
-  shrinks the *published* image, not this requirement: what it deletes is still
-  downloaded and unpacked first, inside the same layer.
+- **Nothing is built in a fork.** A fork would publish under its own owner, so the
+  build jobs are gated on `github.repository_owner == 'jethome-iot'` with no
+  `workflow_dispatch` escape hatch. A fork builds with `./scripts/build.sh`.
+- The runner choice for `esp-matter-build` is about disk, not cores: a build takes
+  ~18 GB under Docker at its peak, and the standard runners measured 85 GB (amd64)
+  and 105 GB (arm64) free before it (2026-12-28, `idf-v5.5.7-matter-v1.6`).
+  Re-measure when the ESP-Matter tree grows; `runner-smoke.yml` reports the free
+  space. The thinning below shrinks the *published* image, not this requirement:
+  what it deletes is still downloaded and unpacked first, inside the same layer.
 - **No build cache**, by measurement: zero `cache-from`/`cache-to` hits across every
   master run, against 21.6 minutes per run spent writing the cache — for esp-idf,
   390 s of export on a 72 s build. `mode=max` wrote about 3.9 GiB per leg into a
